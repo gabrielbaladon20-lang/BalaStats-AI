@@ -233,13 +233,7 @@ async function compareTeams() {
   } catch (error) {
     box.textContent = "No se pudo realizar el análisis: " + error.message;
   }
-}
-
-  const homeId = document.getElementById("team").value;
-  const awayId = document.getElementById("opponent").value;
-  const box = document.getElementById("teamStats");
-
-  if (homeId === awayId) {
+ if (homeId === awayId) {
     box.textContent = "Selecciona dos equipos diferentes.";
     return;
   }
