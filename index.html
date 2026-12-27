@@ -186,6 +186,69 @@ status.textContent =
 }
 document.getElementById("sport").addEventListener("change",loadData);
 loadData();
+  
+function poisson(lambda, goals) {
+  let result = Math.exp(-lambda);
+  for (let i = 1; i <= goals; i++) {
+    result *= lambda / i;
+  }
+  return result;
+}
+
+async function compareTeams() {
+  const homeId = document.getElementById("team").value;
+  const awayId = document.getElementById("opponent").value;
+  const box = document.getElementById("teamStats");
+
+  if (homeId === awayId) {
+    box.textContent = "Selecciona dos equipos diferentes.";
+    return;
+  }
+
+  box.textContent = "Analizando los dos equipos...";
+
+  try {
+    const [homeResponse, awayResponse] = await Promise.all([
+      fetch("/api/team-stats?teamId=" + homeId),
+      fetch("/api/team-stats?teamId=" + awayId)
+    ]);
+
+    if (!homeResponse.ok || !awayResponse.ok) {
+      throw new Error("No se pudieron consultar las estadísticas.");
+    }
+
+    const home = await homeResponse.json();
+    const away = await awayResponse.json();
+
+    const homeGoals = (home.averageGoalsFor + away.averageGoalsAgainst) / 2;
+    const awayGoals = (away.averageGoalsFor + home.averageGoalsAgainst) / 2;
+
+    let win = 0, draw = 0, loss = 0;
+
+    for (let h = 0; h <= 8; h++) {
+      for (let a = 0; a <= 8; a++) {
+        const probability = poisson(homeGoals, h) * poisson(awayGoals, a);
+
+        if (h > a) win += probability;
+        else if (h === a) draw += probability;
+        else loss += probability;
+      }
+    }
+
+    box.innerHTML =
+      "<h3>Probabilidades estimadas</h3>" +
+      "<p>Victoria local: " + (win * 100).toFixed(1) + "%</p>" +
+      "<p>Empate: " + (draw * 100).toFixed(1) + "%</p>" +
+      "<p>Victoria visitante: " + (loss * 100).toFixed(1) + "%</p>" +
+      "<p>Goles esperados local: " + homeGoals.toFixed(2) + "</p>" +
+      "<p>Goles esperados visitante: " + awayGoals.toFixed(2) + "</p>" +
+      "<small>Estimación basada en los últimos cinco partidos disponibles. No garantiza resultados.</small>";
+
+  } catch (error) {
+    box.textContent = "Error: " + error.message;
+  }
+}
+
 </script>
 </body>
 </html>
