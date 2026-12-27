@@ -24,15 +24,21 @@ export default async function handler(req, res) {
       return res.status(response.status).json(data);
     }
 
-    const matches = (data.matches || []).map(match => ({
-      id: String(match.id),
-      sport: "football",
-      competition: match.competition?.name || "",
-      home_team: match.homeTeam?.name || "",
-      away_team: match.awayTeam?.name || "",
-      match_date: match.utcDate,
-      status: match.status
-    }));
+    
+const matches = (data.matches || []).map(match => ({
+  id: String(match.id),
+  sport: "football",
+  competition: match.competition?.name || "",
+  home_team: match.homeTeam?.name || "",
+  away_team: match.awayTeam?.name || "",
+  home_team_id: match.homeTeam?.id || null,
+  away_team_id: match.awayTeam?.id || null,
+  match_date: match.utcDate,
+  status: match.status,
+  home_score: match.score?.fullTime?.home ?? null,
+  away_score: match.score?.fullTime?.away ?? null
+}));
+
 
     return res.status(200).json({ matches });
 
