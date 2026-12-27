@@ -114,42 +114,6 @@ async function loadData(){
     analysesBox.textContent = "Análisis no disponibles.";
   }
 }
-
- const status=document.getElementById("status");
- const matchesBox=document.getElementById("matches");
- const analysesBox=document.getElementById("analyses");
- status.textContent="Consultando Supabase...";
- try{
-  const [matches,analyses]=await Promise.all([
-   getTable("matches"),
-   getTable("analyses")
-  ]);
-  const sport=document.getElementById("sport").value;
-  const matchList = Array.isArray(matches) ? matches : [];
-const filtered = sport === "all" ? matchList : matchList.filter(m => m.sport === sport);
-  matchesBox.innerHTML=filtered.length ? filtered.map(m=>`
-   <div class="match">
-    <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
-    <small>${safe(m.competition || m.sport)} · ${new Date(m.match_date).toLocaleString("es-ES")}</small>
-   </div>`).join("") : "Todavía no hay partidos guardados.";
-  const analysisList = Array.isArray(analyses) ? analyses : [];
-analysesBox.innerHTML = analysisList.length ? analysisList.map(a =>
-
-   <div class="match">
-    <strong>${safe(a.market)}</strong><br>
-    Probabilidad estimada: ${safe(a.estimated_probability)}%<br>
-    Cuota implícita: ${safe(a.implied_probability)}%<br>
-    Confianza: ${safe(a.confidence || "Sin indicar")}<br>
-    <small>${safe(a.explanation || "Sin explicación disponible")}</small>
-   </div>`).join("") : "Todavía no hay análisis guardados.";
-  status.textContent="Conexión correcta · "+filtered.length+" partidos · "+analysisList.length+" análisis.";
- }catch(error){
-  status.textContent="No se pudo conectar: "+error.message;
-  matchesBox.textContent="No se han podido cargar los partidos.";
-  analysesBox.textContent="No se han podido cargar los análisis.";
- }
-}
-
 document.getElementById("sport").addEventListener("change",loadData);
 loadData();
 </script>
