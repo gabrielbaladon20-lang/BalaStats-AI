@@ -58,6 +58,7 @@ async function getTable(table){
   }}
  );
 if(!response.ok) throw new Error("Error "+response.status+" consultando "+table+": "+await response.text());
+return await response.json();
 }
 
 function safe(value){
