@@ -429,6 +429,18 @@ async function runAdvancedAnalysis() {
 }
 
 loadAvailableTeams();
+  document.addEventListener("DOMContentLoaded", () => {
+  const notice = document.body;
+
+  notice.querySelectorAll("*").forEach(element => {
+    if (
+      element.children.length === 0 &&
+      element.textContent.includes("Los análisis estadísticos estarán disponibles próximamente")
+    ) {
+      element.style.display = "none";
+    }
+  });
+});
 </script>
 </body>
 </html>
