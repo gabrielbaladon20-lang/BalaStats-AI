@@ -339,7 +339,13 @@ async function runAdvancedAnalysis() {
 
     if (!response.ok) throw new Error(data.error || "Error de análisis");
 
-    const automaticOdds = await getAutomaticOdds();
+    let automaticOdds = [];
+
+try {
+  automaticOdds = await getAutomaticOdds();
+} catch (error) {
+  console.warn("Cuotas no disponibles:", error.message);
+}
 
 const markets = [
   { name: "Victoria local", key: "homeWin", market: "Match Winner", side: "Home" },
