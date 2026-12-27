@@ -85,7 +85,9 @@ const filtered = sport === "all" ? matchList : matchList.filter(m => m.sport ===
     <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
     <small>${safe(m.competition || m.sport)} · ${new Date(m.match_date).toLocaleString("es-ES")}</small>
    </div>`).join("") : "Todavía no hay partidos guardados.";
-  analysesBox.innerHTML=analyses.length ? analyses.map(a=>`
+  const analysisList = Array.isArray(analyses) ? analyses : [];
+analysesBox.innerHTML = analysisList.length ? analysisList.map(a =>
+
    <div class="match">
     <strong>${safe(a.market)}</strong><br>
     Probabilidad estimada: ${safe(a.estimated_probability)}%<br>
@@ -93,7 +95,7 @@ const filtered = sport === "all" ? matchList : matchList.filter(m => m.sport ===
     Confianza: ${safe(a.confidence || "Sin indicar")}<br>
     <small>${safe(a.explanation || "Sin explicación disponible")}</small>
    </div>`).join("") : "Todavía no hay análisis guardados.";
-  status.textContent="Conexión correcta · "+filtered.length+" partidos · "+analyses.length+" análisis.";
+  status.textContent="Conexión correcta · "+filtered.length+" partidos · "+analysisList.length+" análisis.";
  }catch(error){
   status.textContent="No se pudo conectar: "+error.message;
   matchesBox.textContent="No se han podido cargar los partidos.";
