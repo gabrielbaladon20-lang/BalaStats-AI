@@ -2,49 +2,42 @@
 export default async function handler(req, res) {
   try {
     const token = process.env.FOOTBALL_DATA_TOKEN;
-    const { homeTeamId, awayTeamId } = req.query;
+    const homeTeamId = Number(req.query.homeTeamId);
+    const awayTeamId = Number(req.query.awayTeamId);
 
     if (!token) {
-      return res.status(500).json({
-        error: "Falta configurar el token de fútbol"
-      });
+      return res.status(500).json({ error: "Falta el token de fútbol" });
     }
 
-    if (!/^\d+$/.test(String(homeTeamId)) ||
-        !/^\d+$/.test(String(awayTeamId))) {
-      return res.status(400).json({
-        error: "Identificadores de equipos no válidos"
-      });
+    if (!homeTeamId || !awayTeamId || homeTeamId === awayTeamId) {
+      return res.status(400).json({ error: "Equipos no válidos" });
     }
 
     async function getStats(teamId) {
       const response = await fetch(
-        `https://api.football-data.org/v4/teams/${teamId}/matches?status=FINISHED&limit=5`,
+        `https://api.football-data.org/v4/teams/${teamId}/matches?status=FINISHED&limit=10`,
         { headers: { "X-Auth-Token": token } }
       );
 
-      if (!response.ok) throw new Error("No se pudieron consultar los partidos");
+      if (!response.ok) throw new Error("Error consultando estadísticas");
 
       const data = await response.json();
       const matches = data.matches || [];
 
-      if (matches.length < 3) {
-        throw new Error("No hay suficientes partidos para analizar");
-      }
+      if (!matches.length) throw new Error("No hay suficientes partidos");
 
-      let scored = 0;
-      let conceded = 0;
+      let goalsFor = 0;
+      let goalsAgainst = 0;
 
       for (const match of matches) {
-        const isHome = match.homeTeam.id === Number(teamId);
-        scored += isHome ? match.score.fullTime.home : match.score.fullTime.away;
-        conceded += isHome ? match.score.fullTime.away : match.score.fullTime.home;
+        const isHome = match.homeTeam.id === teamId;
+        goalsFor += isHome ? match.score.fullTime.home : match.score.fullTime.away;
+        goalsAgainst += isHome ? match.score.fullTime.away : match.score.fullTime.home;
       }
 
       return {
-        attack: scored / matches.length,
-        defence: conceded / matches.length,
-        matches: matches.length
+        attack: goalsFor / matches.length,
+        defence: goalsAgainst / matches.length
       };
     }
 
@@ -53,61 +46,50 @@ export default async function handler(req, res) {
       getStats(awayTeamId)
     ]);
 
-    const homeGoals = (home.attack + away.defence) / 2;
-    const awayGoals = (away.attack + home.defence) / 2;
+    const expectedHome = (home.attack + away.defence) / 2;
+    const expectedAway = (away.attack + home.defence) / 2;
 
-    function factorial(n) {
-      let result = 1;
-      for (let i = 2; i <= n; i++) result *= i;
+    function poisson(lambda, goals) {
+      let result = Math.exp(-lambda);
+      for (let i = 1; i <= goals; i++) result *= lambda / i;
       return result;
     }
 
-    function poisson(k, lambda) {
-      return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k);
-    }
+    let homeWin = 0, draw = 0, awayWin = 0;
+    let over15 = 0, over25 = 0, over35 = 0, bothScore = 0;
 
-    const homeProb = Array.from({length: 9}, (_, i) => poisson(i, homeGoals));
-    const awayProb = Array.from({length: 9}, (_, i) => poisson(i, awayGoals));
+    for (let h = 0; h <= 10; h++) {
+      for (let a = 0; a <= 10; a++) {
+        const p = poisson(expectedHome, h) * poisson(expectedAway, a);
 
-    let winHome = 0, draw = 0, winAway = 0;
-    let over15 = 0, over25 = 0, over35 = 0, btts = 0;
-
-    for (let h = 0; h <= 8; h++) {
-      for (let a = 0; a <= 8; a++) {
-        const p = homeProb[h] * awayProb[a];
-
-        if (h > a) winHome += p;
+        if (h > a) homeWin += p;
         else if (h === a) draw += p;
-        else winAway += p;
+        else awayWin += p;
 
         if (h + a >= 2) over15 += p;
         if (h + a >= 3) over25 += p;
         if (h + a >= 4) over35 += p;
-        if (h > 0 && a > 0) btts += p;
+        if (h > 0 && a > 0) bothScore += p;
       }
     }
 
-    const percent = n => Number((n * 100).toFixed(1));
+    const percent = value => Number((value * 100).toFixed(1));
 
     return res.status(200).json({
-      matchesUsed: {
-        home: home.matches,
-        away: away.matches
-      },
-      expectedGoals: {
-        home: Number(homeGoals.toFixed(2)),
-        away: Number(awayGoals.toFixed(2))
-      },
       probabilities: {
-        homeWin: percent(winHome),
+        homeWin: percent(homeWin),
         draw: percent(draw),
-        awayWin: percent(winAway),
+        awayWin: percent(awayWin),
         over15: percent(over15),
         over25: percent(over25),
         over35: percent(over35),
-        bothTeamsScore: percent(btts)
+        bothTeamsScore: percent(bothScore)
       },
-      note: "Estimación estadística; no garantiza resultados."
+      expectedGoals: {
+        home: Number(expectedHome.toFixed(2)),
+        away: Number(expectedAway.toFixed(2))
+      },
+      note: "Estimación basada en los últimos 10 partidos disponibles. No garantiza resultados."
     });
 
   } catch (error) {
