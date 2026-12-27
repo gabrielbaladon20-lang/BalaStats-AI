@@ -364,20 +364,35 @@ markets.forEach(market => {
       <p>Goles esperados: ${data.expectedGoals.home} - ${data.expectedGoals.away}</p>
     `;
 
-    markets.forEach(market => {
-      const probability = data.probabilities[market.key];
-      const odds = Number(document.getElementById(market.id).value);
+    
+markets.sort((a, b) => {
+  const probA = data.probabilities[a.key] / 100;
+  const probB = data.probabilities[b.key] / 100;
+  const evA = a.odds ? (probA * a.odds - 1) * 100 : -Infinity;
+  const evB = b.odds ? (probB * b.odds - 1) * 100 : -Infinity;
+  return evB - evA;
+});
 
-      html += `<p><strong>${market.name}:</strong> ${probability}%`;
+markets.forEach(market => {
+  const probability = data.probabilities[market.key];
+  const odds = market.odds;
 
-      if (odds > 1) {
-        const fairOdds = 100 / probability;
-        const ev = (probability / 100 * odds - 1) * 100;
+  html += `<p><strong>${market.name}:</strong> ${probability}%`;
 
-        html += `<br>Cuota introducida: ${odds.toFixed(2)}`;
-        html += `<br>Cuota justa: ${fairOdds.toFixed(2)}`;
-        html += `<br>Valor esperado: ${ev.toFixed(1)}%`;
-      }
+  if (odds && odds > 1) {
+    const fairOdds = 100 / probability;
+    const ev = (probability / 100 * odds - 1) * 100;
+
+    html += `<br>Cuota Bet365: ${odds.toFixed(2)}`;
+    html += `<br>Cuota justa: ${fairOdds.toFixed(2)}`;
+    html += `<br>Valor esperado: ${ev > 0 ? "+" : ""}${ev.toFixed(1)}%`;
+    html += `<br>${ev > 0 ? "🟢 Valor positivo" : "🔴 Valor negativo"}`;
+  } else {
+    html += `<br>Cuota no disponible`;
+  }
+
+  html += `</p>`;
+});
 
       html += `</p>`;
     });
