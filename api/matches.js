@@ -9,7 +9,8 @@ export default async function handler(req, res) {
     }
 
     const response = await fetch(
-      "https://api.football-data.org/v4/matches?status=SCHEDULED",
+      
+"https://api.football-data.org/v4/matches?dateFrom=2026-12-27&dateTo=2027-01-04",
       {
         headers: {
           "X-Auth-Token": token
