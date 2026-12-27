@@ -1,11 +1,10 @@
-
 export default async function handler(req, res) {
   try {
     const key = process.env.MOVIODDS_API_KEY;
 
     if (!key) {
       return res.status(500).json({
-        error: "Falta configurar MOVIODDS_API_KEY en Vercel"
+        error: "Falta MOVIODDS_API_KEY en Vercel"
       });
     }
 
@@ -23,54 +22,52 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       return res.status(response.status).json({
-        error: data.error || "Error consultando las cuotas"
-      });
-    }
-
-    const home = String(req.query.home || "").toLowerCase().trim();
-    const away = String(req.query.away || "").toLowerCase().trim();
-
-    if (!home || !away) {
-      return res.status(400).json({
-        error: "Indica los equipos local y visitante"
+        error: data.error || "Error consultando MoviOdds"
       });
     }
 
     const normalize = value =>
-      value.normalize("NFD")
+      String(value || "")
+        .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
 
-    const match = (data.matches || []).find(item =>
-      normalize(item.home) === normalize(home) &&
-      normalize(item.away) === normalize(away)
-    );
+    let matches = data.matches || [];
 
-    if (!match) {
-      return res.status(404).json({
-        error: "No encontramos ese partido en el mercado de Bet365"
-      });
+    const home = req.query.home;
+    const away = req.query.away;
+
+    if (home && away) {
+      matches = matches.filter(match =>
+        normalize(match.home) === normalize(home) &&
+        normalize(match.away) === normalize(away)
+      );
     }
+
+    const result = matches.map(match => ({
+      id: match.id,
+      home: match.home,
+      away: match.away,
+      league: match.league,
+      kickoff: match.kickoff_utc,
+      inPlay: match.in_play,
+      quotes: (match.quotes || [])
+        .filter(q => !q.suspended && Number(q.odds_dec) > 1)
+        .map(q => ({
+          market: q.group_name || q.group_id || "",
+          label: q.label || "",
+          side: q.side || "",
+          line: q.line || "",
+          odds: Number(q.odds_dec)
+        }))
+    }));
 
     return res.status(200).json({
       source: "Bet365 vía MoviOdds",
-      match: {
-        id: match.id,
-        home: match.home,
-        away: match.away,
-        league: match.league,
-        kickoff: match.kickoff_utc,
-        inPlay: match.in_play
-      },
-      quotes: (match.quotes || []).map(q => ({
-        market: q.group_name || "",
-        label: q.label || "",
-        side: q.side || "",
-        line: q.line || "",
-        odds: q.odds_dec,
-        suspended: q.suspended || false
-      })).filter(q => !q.suspended && Number(q.odds) > 1)
+      total: result.length,
+      matches: result,
+      warming: data.warming || false
     });
 
   } catch (error) {
