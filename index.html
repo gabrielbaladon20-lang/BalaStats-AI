@@ -45,8 +45,10 @@ small{color:#91a2ba}
 <h2>Análisis disponibles</h2>
 <div id="analyses" class="card">Cargando análisis...</div>
 
-<h2>Estadísticas de equipo</h2>
+
+<h2>Comparador de equipos</h2>
 <div class="card">
+  <p>Equipo local</p>
   <select id="team">
     <option value="57">Arsenal</option>
     <option value="61">Chelsea</option>
@@ -54,9 +56,20 @@ small{color:#91a2ba}
     <option value="65">Manchester City</option>
     <option value="64">Liverpool</option>
   </select>
-  <button onclick="loadTeamStats()">Ver estadísticas</button>
-  <div id="teamStats">Selecciona un equipo.</div>
+
+  <p>Equipo visitante</p>
+  <select id="opponent">
+    <option value="61">Chelsea</option>
+    <option value="57">Arsenal</option>
+    <option value="66">Manchester United</option>
+    <option value="65">Manchester City</option>
+    <option value="64">Liverpool</option>
+  </select>
+
+  <button onclick="compareTeams()">Comparar equipos</button>
+  <div id="teamStats">Selecciona los dos equipos.</div>
 </div>
+
 
 </main>
 <script>
