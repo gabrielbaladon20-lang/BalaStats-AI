@@ -399,11 +399,7 @@ markets.forEach(market => {
 
   html += `</p>`;
 });
-
-      html += `</p>`;
-    });
-
-    box.innerHTML = html + `<small>${data.note}</small>`;
+   box.innerHTML = html + `<small>${data.note}</small>`;
 
   } catch (error) {
     box.innerHTML = "Error: " + error.message;
