@@ -376,6 +376,59 @@ async function runAdvancedAnalysis() {
     box.innerHTML = "Error: " + error.message;
   }
 }
+  async function loadAvailableTeams() {
+  try {
+    const response = await fetch("/api/matches");
+    const data = await response.json();
+
+    const matches = Array.isArray(data) ? data : data.matches;
+
+    if (!Array.isArray(matches)) {
+      throw new Error("No se encontraron partidos");
+    }
+
+    const teams = new Map();
+
+    matches.forEach(match => {
+      if (match.home_team && match.home_team_id) {
+        teams.set(match.home_team_id, match.home_team);
+      }
+
+      if (match.away_team && match.away_team_id) {
+        teams.set(match.away_team_id, match.away_team);
+      }
+    });
+
+    const selectors = [
+      document.getElementById("team"),
+      document.getElementById("opponent")
+    ];
+
+    selectors.forEach(select => {
+      const previous = select.value;
+
+      select.innerHTML = "";
+
+      [...teams.entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .forEach(([id, name]) => {
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = name;
+          select.appendChild(option);
+        });
+
+      if ([...teams.keys()].some(id => String(id) === previous)) {
+        select.value = previous;
+      }
+    });
+
+  } catch (error) {
+    console.error("Error cargando equipos:", error);
+  }
+}
+
+loadAvailableTeams();
 </script>
 </body>
 </html>
