@@ -77,7 +77,8 @@ async function loadData(){
    getTable("analyses")
   ]);
   const sport=document.getElementById("sport").value;
-  const filtered= sport==="all" ? matches : matches.filter(m=>m.sport===sport);
+  const matchList = Array.isArray(matches) ? matches : [];
+const filtered = sport === "all" ? matchList : matchList.filter(m => m.sport === sport);
   matchesBox.innerHTML=filtered.length ? filtered.map(m=>`
    <div class="match">
     <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
