@@ -339,13 +339,25 @@ async function runAdvancedAnalysis() {
 
     if (!response.ok) throw new Error(data.error || "Error de análisis");
 
-    const markets = [
-      { name: "Victoria local", key: "homeWin", id: "oddsHome" },
-      { name: "Empate", key: "draw", id: "oddsDraw" },
-      { name: "Victoria visitante", key: "awayWin", id: "oddsAway" },
-      { name: "Más de 2,5 goles", key: "over25", id: "oddsOver25" },
-      { name: "Ambos equipos marcan", key: "bothTeamsScore", id: "oddsBtts" }
-    ];
+    const automaticOdds = await getAutomaticOdds();
+
+const markets = [
+  { name: "Victoria local", key: "homeWin", market: "Match Winner", side: "Home" },
+  { name: "Empate", key: "draw", market: "Match Winner", side: "Draw" },
+  { name: "Victoria visitante", key: "awayWin", market: "Match Winner", side: "Away" },
+  { name: "Más de 2,5 goles", key: "over25", market: "Over/Under", side: "Over", line: "2.5" },
+  { name: "Ambos marcan", key: "bothTeamsScore", market: "Both Teams To Score", side: "Yes" }
+];
+
+markets.forEach(market => {
+  const quote = automaticOdds.find(q =>
+    q.market.toLowerCase().includes(market.market.toLowerCase()) &&
+    q.side.toLowerCase() === market.side.toLowerCase() &&
+    (!market.line || String(q.line) === market.line)
+  );
+
+  market.odds = quote ? Number(quote.odds) : null;
+});
 
     let html = `
       <h3>Resultados del análisis</h3>
