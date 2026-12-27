@@ -67,7 +67,54 @@ function safe(value){
  return el.innerHTML;
 }
 
+
 async function loadData(){
+  const status = document.getElementById("status");
+  const matchesBox = document.getElementById("matches");
+  const analysesBox = document.getElementById("analyses");
+
+  status.textContent = "Buscando partidos reales...";
+
+  try {
+    const response = await fetch("/api/matches");
+
+    if (!response.ok) {
+      throw new Error("Error consultando los partidos");
+    }
+
+    const data = await response.json();
+    const matches = Array.isArray(data.matches) ? data.matches : [];
+
+    const sport = document.getElementById("sport").value;
+
+    const filtered = sport === "nba" ? [] : matches;
+
+    matchesBox.innerHTML = filtered.length
+      ? filtered.map(m => `
+          <div class="match">
+            <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
+            <small>
+              ${safe(m.competition)} ·
+              ${new Date(m.match_date).toLocaleString("es-ES")}
+            </small><br>
+            <small>Estado: ${safe(m.status)}</small>
+          </div>
+        `).join("")
+      : "No hay partidos disponibles para este deporte.";
+
+    analysesBox.textContent =
+      "Los análisis estadísticos estarán disponibles próximamente.";
+
+    status.textContent =
+      "Conexión correcta · " + filtered.length + " partidos reales.";
+
+  } catch(error) {
+    status.textContent = "Error: " + error.message;
+    matchesBox.textContent = "No se han podido cargar los partidos.";
+    analysesBox.textContent = "Análisis no disponibles.";
+  }
+}
+
  const status=document.getElementById("status");
  const matchesBox=document.getElementById("matches");
  const analysesBox=document.getElementById("analyses");
