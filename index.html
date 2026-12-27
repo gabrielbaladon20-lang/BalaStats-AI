@@ -57,8 +57,7 @@ async function getTable(table){
    "Authorization":"Bearer "+API_KEY
   }}
  );
- if(!response.ok) throw new Error("Error consultando "+table);
- return await response.json();
+if(!response.ok) throw new Error("Error "+response.status+" consultando "+table+": "+await response.text());
 }
 
 function safe(value){
