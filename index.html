@@ -195,7 +195,46 @@ function poisson(lambda, goals) {
   return result;
 }
 
+
 async function compareTeams() {
+  const homeTeamId = document.getElementById("team").value;
+  const awayTeamId = document.getElementById("opponent").value;
+  const box = document.getElementById("teamStats");
+
+  if (homeTeamId === awayTeamId) {
+    box.textContent = "Selecciona dos equipos diferentes.";
+    return;
+  }
+
+  box.textContent = "Analizando estadísticas y probabilidades...";
+
+  try {
+    const response = await fetch(
+      `/api/analyze?homeTeamId=${homeTeamId}&awayTeamId=${awayTeamId}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Error en el análisis");
+
+    box.innerHTML = `
+      <h3>Probabilidades estimadas</h3>
+      <p>Victoria local: ${data.probabilities.homeWin}%</p>
+      <p>Empate: ${data.probabilities.draw}%</p>
+      <p>Victoria visitante: ${data.probabilities.awayWin}%</p>
+      <p>Más de 1,5 goles: ${data.probabilities.over15}%</p>
+      <p>Más de 2,5 goles: ${data.probabilities.over25}%</p>
+      <p>Más de 3,5 goles: ${data.probabilities.over35}%</p>
+      <p>Ambos marcan: ${data.probabilities.bothTeamsScore}%</p>
+      <p>Goles esperados local: ${data.expectedGoals.home}</p>
+      <p>Goles esperados visitante: ${data.expectedGoals.away}</p>
+      <small>${data.note}</small>
+    `;
+  } catch (error) {
+    box.textContent = "No se pudo realizar el análisis: " + error.message;
+  }
+}
+
   const homeId = document.getElementById("team").value;
   const awayId = document.getElementById("opponent").value;
   const box = document.getElementById("teamStats");
