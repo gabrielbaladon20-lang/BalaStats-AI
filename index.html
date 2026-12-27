@@ -318,7 +318,64 @@ async function compareTeams() {
     box.textContent = "Error: " + error.message;
   }
 }
+async function runAdvancedAnalysis() {
+  const homeTeamId = document.getElementById("team").value;
+  const awayTeamId = document.getElementById("opponent").value;
+  const box = document.getElementById("teamStats");
 
+  if (homeTeamId === awayTeamId) {
+    box.innerHTML = "Elige dos equipos diferentes.";
+    return;
+  }
+
+  box.innerHTML = "Analizando partido...";
+
+  try {
+    const response = await fetch(
+      `/api/analyze?homeTeamId=${homeTeamId}&awayTeamId=${awayTeamId}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Error de análisis");
+
+    const markets = [
+      { name: "Victoria local", key: "homeWin", id: "oddsHome" },
+      { name: "Empate", key: "draw", id: "oddsDraw" },
+      { name: "Victoria visitante", key: "awayWin", id: "oddsAway" },
+      { name: "Más de 2,5 goles", key: "over25", id: "oddsOver25" },
+      { name: "Ambos equipos marcan", key: "bothTeamsScore", id: "oddsBtts" }
+    ];
+
+    let html = `
+      <h3>Resultados del análisis</h3>
+      <p>Goles esperados: ${data.expectedGoals.home} - ${data.expectedGoals.away}</p>
+    `;
+
+    markets.forEach(market => {
+      const probability = data.probabilities[market.key];
+      const odds = Number(document.getElementById(market.id).value);
+
+      html += `<p><strong>${market.name}:</strong> ${probability}%`;
+
+      if (odds > 1) {
+        const fairOdds = 100 / probability;
+        const ev = (probability / 100 * odds - 1) * 100;
+
+        html += `<br>Cuota introducida: ${odds.toFixed(2)}`;
+        html += `<br>Cuota justa: ${fairOdds.toFixed(2)}`;
+        html += `<br>Valor esperado: ${ev.toFixed(1)}%`;
+      }
+
+      html += `</p>`;
+    });
+
+    box.innerHTML = html + `<small>${data.note}</small>`;
+
+  } catch (error) {
+    box.innerHTML = "Error: " + error.message;
+  }
+}
 </script>
 </body>
 </html>
