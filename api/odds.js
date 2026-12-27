@@ -38,12 +38,17 @@ export default async function handler(req, res) {
     const home = req.query.home;
     const away = req.query.away;
 
-    if (home && away) {
-      matches = matches.filter(match =>
-        normalize(match.home) === normalize(home) &&
-        normalize(match.away) === normalize(away)
-      );
-    }
+    if (home) {
+  matches = matches.filter(match =>
+    normalize(match.home).includes(normalize(home))
+  );
+}
+
+if (away) {
+  matches = matches.filter(match =>
+    normalize(match.away).includes(normalize(away))
+  );
+}
 
     const result = matches.map(match => ({
       id: match.id,
