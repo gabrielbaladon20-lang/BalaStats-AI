@@ -85,28 +85,46 @@ async function loadData(){
     const data = await response.json();
     const matches = Array.isArray(data.matches) ? data.matches : [];
 
-    const sport = document.getElementById("sport").value;
+    
+const sport = document.getElementById("sport").value;
 
-    const filtered = sport === "nba" ? [] : matches;
+const liveStatuses = ["IN_PLAY", "PAUSED", "EXTRA_TIME", "PENALTY_SHOOTOUT"];
+const upcomingStatuses = ["SCHEDULED", "TIMED"];
 
-    matchesBox.innerHTML = filtered.length
-      ? filtered.map(m => `
-          <div class="match">
-            <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
-            <small>
-              ${safe(m.competition)} ·
-              ${new Date(m.match_date).toLocaleString("es-ES")}
-            </small><br>
-            <small>Estado: ${safe(m.status)}</small>
-          </div>
-        `).join("")
-      : "No hay partidos disponibles para este deporte.";
+const live = sport === "nba" ? [] : matches.filter(m =>
+  liveStatuses.includes(m.status)
+);
 
-    analysesBox.textContent =
-      "Los análisis estadísticos estarán disponibles próximamente.";
+const upcoming = sport === "nba" ? [] : matches.filter(m =>
+  upcomingStatuses.includes(m.status)
+);
 
-    status.textContent =
-      "Conexión correcta · " + filtered.length + " partidos reales.";
+function renderMatches(list) {
+  return list.map(m => `
+    <div class="match">
+      <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
+      <small>${safe(m.competition)} ·
+      ${new Date(m.match_date).toLocaleString("es-ES")}</small><br>
+      <small>Estado: ${safe(m.status)}</small>
+    </div>
+  `).join("");
+}
+
+matchesBox.innerHTML =
+  (live.length
+    ? "<h3>🔴 En directo</h3>" + renderMatches(live)
+    : "") +
+  (upcoming.length
+    ? "<h3>📅 Próximos partidos</h3>" + renderMatches(upcoming)
+    : "") ||
+  "No hay partidos en directo ni próximos.";
+
+analysesBox.textContent =
+  "Los análisis estadísticos estarán disponibles próximamente.";
+
+status.textContent =
+  "Conexión correcta · " + live.length +
+  " en directo · " + upcoming.length + " próximos.";
 
   } catch(error) {
     status.textContent = "Error: " + error.message;
