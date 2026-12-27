@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BalaStats AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1120;color:#f5f7fb;font-family:Arial,sans-serif}
+header{padding:22px;background:#111c30;border-bottom:1px solid #26354d}
+.logo{font-size:25px;font-weight:bold;color:#64b5ff}
+.logo span{color:white}
+header p{color:#91a2ba;font-size:12px}
+main{max-width:950px;margin:auto;padding:22px}
+h1{font-size:27px}
+.sub{color:#9baac0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:#152238;border:1px solid #293b56;border-radius:15px;padding:18px;margin:12px 0}
+.card h2{margin-top:0;font-size:19px}
+button{background:#2685ef;color:white;border:0;border-radius:9px;padding:13px;font-weight:bold;width:100%;margin-top:10px;font-size:15px}
+button:active{opacity:.7}
+select{width:100%;padding:13px;background:#0b1120;color:white;border:1px solid #40516b;border-radius:9px;margin:8px 0}
+.stat{font-size:25px;font-weight:bold;color:#69b7ff}
+.small{font-size:12px;color:#91a2ba}
+footer{text-align:center;color:#71819a;padding:25px;font-size:12px}
+@media(max-width:550px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">🎯 BalaStats <span>AI</span></div>
+<p>INTELLIGENT SPORTS ANALYTICS</p>
+</header>
+<main>
+<h1>Panel de análisis</h1>
+<p class="sub">Tu centro de estadísticas deportivas.</p>
+
+<div class="grid">
+<div class="card">
+<h2>⚽ Fútbol</h2>
+<p class="small">Análisis de encuentros y mercados.</p>
+<div class="stat">01</div>
+<button onclick="analizar('Fútbol')">Analizar fútbol</button>
+</div>
+<div class="card">
+<h2>🏀 NBA</h2>
+<p class="small">Equipos, jugadores y estadísticas.</p>
+<div class="stat">02</div>
+<button onclick="analizar('NBA')">Analizar NBA</button>
+</div>
+</div>
+
+<div class="card">
+<h2>🤖 BalaStats Analyst</h2>
+<p class="small">Selecciona el deporte que quieres estudiar.</p>
+<select id="deporte">
+<option value="Fútbol">Fútbol</option>
+<option value="NBA">NBA</option>
+</select>
+<select id="mercado">
+<option>Ganador del partido</option>
+<option>Más de 2.5 goles</option>
+<option>Ambos equipos marcan</option>
+<option>Tiros a puerta</option>
+<option>Córneres</option>
+<option>Puntos de jugador</option>
+<option>Rebotes de jugador</option>
+<option>Asistencias de jugador</option>
+</select>
+<button onclick="analizar(document.getElementById('deporte').value)">Preparar análisis</button>
+<div id="resultado" class="small" style="margin-top:15px"></div>
+</div>
+
+<div class="card">
+<h2>📊 Historial</h2>
+<p class="sub">Aquí registraremos nuestros pronósticos y comprobaremos sus resultados.</p>
+<div class="stat">0</div>
+<p class="small">Análisis registrados de momento.</p>
+</div>
+</main>
+<footer>BalaStats AI · Proyecto de análisis deportivo</footer>
+<script>
+function analizar(deporte){
+document.getElementById('deporte').value=deporte;
+let mercado=document.getElementById('mercado').value;
+document.getElementById('resultado').innerHTML=
+'Has seleccionado: <b>'+deporte+'</b><br>Mercado: <b>'+mercado+'</b><br><br>El motor de estadísticas se conectará en la siguiente fase. Todavía no hay datos reales ni pronósticos disponibles.';
+}
+</script>
+</body>
+</html>
