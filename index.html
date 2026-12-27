@@ -441,6 +441,29 @@ loadAvailableTeams();
     }
   });
 });
+  async function getAutomaticOdds() {
+  const homeSelect = document.getElementById("team");
+  const awaySelect = document.getElementById("opponent");
+
+  const home = homeSelect.options[homeSelect.selectedIndex].text;
+  const away = awaySelect.options[awaySelect.selectedIndex].text;
+
+  const response = await fetch(
+    `/api/odds?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "No se pudieron obtener las cuotas");
+  }
+
+  if (!data.matches || data.matches.length === 0) {
+    throw new Error("No hay cuotas disponibles para este partido");
+  }
+
+  return data.matches[0].quotes;
+  }
 </script>
 </body>
 </html>
