@@ -3,90 +3,105 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BalaStats AI</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1120;color:#f5f7fb;font-family:Arial,sans-serif}
-header{padding:22px;background:#111c30;border-bottom:1px solid #26354d}
+header{padding:22px;background:#111c30;border-bottom:1px solid #293b55}
 .logo{font-size:25px;font-weight:bold;color:#64b5ff}
-.logo span{color:white}
-header p{color:#91a2ba;font-size:12px}
+header p{color:#91a2ba;font-size:13px}
 main{max-width:950px;margin:auto;padding:22px}
-h1{font-size:27px}
-.sub{color:#9baac0}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.card{background:#152238;border:1px solid #293b56;border-radius:15px;padding:18px;margin:12px 0}
-.card h2{margin-top:0;font-size:19px}
-button{background:#2685ef;color:white;border:0;border-radius:9px;padding:13px;font-weight:bold;width:100%;margin-top:10px;font-size:15px}
-button:active{opacity:.7}
-select{width:100%;padding:13px;background:#0b1120;color:white;border:1px solid #40516b;border-radius:9px;margin:8px 0}
-.stat{font-size:25px;font-weight:bold;color:#69b7ff}
-.small{font-size:12px;color:#91a2ba}
-footer{text-align:center;color:#71819a;padding:25px;font-size:12px}
-@media(max-width:550px){.grid{grid-template-columns:1fr}}
+h1{font-size:25px}
+.card{background:#152238;border:1px solid #293b55;border-radius:12px;padding:17px;margin:14px 0}
+button,select{padding:12px;border:0;border-radius:8px;font-size:15px}
+button{background:#2685ef;color:white;font-weight:bold}
+select{background:#152238;color:white;border:1px solid #42536c}
+.status{color:#91a2ba;font-size:13px}
+.match{border-bottom:1px solid #293b55;padding:13px 0}
+.match:last-child{border:0}
+small{color:#91a2ba}
 </style>
 </head>
 <body>
 <header>
-<div class="logo">🎯 BalaStats <span>AI</span></div>
-<p>INTELLIGENT SPORTS ANALYTICS</p>
+<div class="logo">BalaStats <span style="color:white">AI</span></div>
+<p>Análisis estadístico de fútbol y NBA</p>
 </header>
 <main>
 <h1>Panel de análisis</h1>
-<p class="sub">Tu centro de estadísticas deportivas.</p>
-
-<div class="grid">
 <div class="card">
-<h2>⚽ Fútbol</h2>
-<p class="small">Análisis de encuentros y mercados.</p>
-<div class="stat">01</div>
-<button onclick="analizar('Fútbol')">Analizar fútbol</button>
-</div>
-<div class="card">
-<h2>🏀 NBA</h2>
-<p class="small">Equipos, jugadores y estadísticas.</p>
-<div class="stat">02</div>
-<button onclick="analizar('NBA')">Analizar NBA</button>
-</div>
-</div>
-
-<div class="card">
-<h2>🤖 BalaStats Analyst</h2>
-<p class="small">Selecciona el deporte que quieres estudiar.</p>
-<select id="deporte">
-<option value="Fútbol">Fútbol</option>
-<option value="NBA">NBA</option>
+<h3>Deporte</h3>
+<select id="sport">
+<option value="all">Todos</option>
+<option value="football">Fútbol</option>
+<option value="nba">NBA</option>
 </select>
-<select id="mercado">
-<option>Ganador del partido</option>
-<option>Más de 2.5 goles</option>
-<option>Ambos equipos marcan</option>
-<option>Tiros a puerta</option>
-<option>Córneres</option>
-<option>Puntos de jugador</option>
-<option>Rebotes de jugador</option>
-<option>Asistencias de jugador</option>
-</select>
-<button onclick="analizar(document.getElementById('deporte').value)">Preparar análisis</button>
-<div id="resultado" class="small" style="margin-top:15px"></div>
+<button onclick="loadData()">Actualizar datos</button>
+<p class="status" id="status">Conectando con la base de datos...</p>
 </div>
-
-<div class="card">
-<h2>📊 Historial</h2>
-<p class="sub">Aquí registraremos nuestros pronósticos y comprobaremos sus resultados.</p>
-<div class="stat">0</div>
-<p class="small">Análisis registrados de momento.</p>
-</div>
+<h2>Partidos disponibles</h2>
+<div id="matches" class="card">Cargando partidos...</div>
+<h2>Análisis disponibles</h2>
+<div id="analyses" class="card">Cargando análisis...</div>
 </main>
-<footer>BalaStats AI · Proyecto de análisis deportivo</footer>
 <script>
-function analizar(deporte){
-document.getElementById('deporte').value=deporte;
-let mercado=document.getElementById('mercado').value;
-document.getElementById('resultado').innerHTML=
-'Has seleccionado: <b>'+deporte+'</b><br>Mercado: <b>'+mercado+'</b><br><br>El motor de estadísticas se conectará en la siguiente fase. Todavía no hay datos reales ni pronósticos disponibles.';
+const PROJECT_URL = "TU_PROJECT_URL";
+const API_KEY = "TU_PUBLISHABLE_KEY";
+
+async function getTable(table){
+ const response = await fetch(
+  PROJECT_URL + "/rest/v1/" + table + "?select=*&order=created_at.desc",
+  {headers:{
+   "apikey":API_KEY,
+   "Authorization":"Bearer "+API_KEY
+  }}
+ );
+ if(!response.ok) throw new Error("Error consultando "+table);
+ return await response.json();
 }
+
+function safe(value){
+ const el=document.createElement("span");
+ el.textContent=value ?? "";
+ return el.innerHTML;
+}
+
+async function loadData(){
+ const status=document.getElementById("status");
+ const matchesBox=document.getElementById("matches");
+ const analysesBox=document.getElementById("analyses");
+ status.textContent="Consultando Supabase...";
+ try{
+  const [matches,analyses]=await Promise.all([
+   getTable("matches"),
+   getTable("analyses")
+  ]);
+  const sport=document.getElementById("sport").value;
+  const filtered= sport==="all" ? matches : matches.filter(m=>m.sport===sport);
+  matchesBox.innerHTML=filtered.length ? filtered.map(m=>`
+   <div class="match">
+    <strong>${safe(m.home_team)} vs ${safe(m.away_team)}</strong><br>
+    <small>${safe(m.competition || m.sport)} · ${new Date(m.match_date).toLocaleString("es-ES")}</small>
+   </div>`).join("") : "Todavía no hay partidos guardados.";
+  analysesBox.innerHTML=analyses.length ? analyses.map(a=>`
+   <div class="match">
+    <strong>${safe(a.market)}</strong><br>
+    Probabilidad estimada: ${safe(a.estimated_probability)}%<br>
+    Cuota implícita: ${safe(a.implied_probability)}%<br>
+    Confianza: ${safe(a.confidence || "Sin indicar")}<br>
+    <small>${safe(a.explanation || "Sin explicación disponible")}</small>
+   </div>`).join("") : "Todavía no hay análisis guardados.";
+  status.textContent="Conexión correcta · "+filtered.length+" partidos · "+analyses.length+" análisis.";
+ }catch(error){
+  status.textContent="No se pudo conectar: "+error.message;
+  matchesBox.textContent="No se han podido cargar los partidos.";
+  analysesBox.textContent="No se han podido cargar los análisis.";
+ }
+}
+
+document.getElementById("sport").addEventListener("change",loadData);
+loadData();
 </script>
 </body>
 </html>
