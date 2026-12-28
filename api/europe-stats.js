@@ -16,8 +16,7 @@ export default async function handler(req, res) {
     }
 
     const response = await fetch(
-      `https://v3.football.api-sports.io/fixtures?team=${teamId}&last=10&status=FT`,
-      {
+      `https://v3.football.api-sports.io/fixtures?team=${teamId}&season=2026`,
         headers: {
           "x-apisports-key": apiKey
         }
