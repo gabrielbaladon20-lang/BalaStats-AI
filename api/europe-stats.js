@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   try {
     const apiKey = process.env.API_FOOTBALL_KEY;
@@ -11,33 +12,31 @@ export default async function handler(req, res) {
 
     if (!teamId) {
       return res.status(400).json({
-        error: "Falta el identificador del equipo"
+        error: "Identificador de equipo no valido"
       });
     }
 
-    const response = await fetch(
-      `https://v3.football.api-sports.io/fixtures?team=${teamId}&season=2026`,
-        headers: {
-          "x-apisports-key": apiKey
-        }
+    const url =
+      "https://v3.football.api-sports.io/fixtures?team=" +
+      teamId +
+      "&season=2026";
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "x-apisports-key": apiKey
       }
-    );
+    });
 
     const data = await response.json();
 
-    if (!response.ok || data.errors && Object.keys(data.errors).length) {
+    if (!response.ok || (data.errors && Object.keys(data.errors).length > 0)) {
       return res.status(502).json({
         error: data.errors || "Error consultando API-Football"
       });
     }
 
     const matches = data.response || [];
-
-    if (!matches.length) {
-      return res.status(404).json({
-        error: "No hay partidos finalizados disponibles para este equipo"
-      });
-    }
 
     let played = 0;
     let wins = 0;
@@ -48,42 +47,37 @@ export default async function handler(req, res) {
 
     for (const match of matches) {
       const isHome = match.teams.home.id === teamId;
-      const scored = isHome
-        ? match.goals.home
-        : match.goals.away;
-      const conceded = isHome
-        ? match.goals.away
-        : match.goals.home;
+      const scored = isHome ? match.goals.home : match.goals.away;
+      const conceded = isHome ? match.goals.away : match.goals.home;
 
-      if (scored === null || conceded === null) continue;
+      if (scored === null || conceded === null) {
+        continue;
+      }
 
       played++;
       goalsFor += scored;
       goalsAgainst += conceded;
 
-      if (scored > conceded) wins++;
-      else if (scored === conceded) draws++;
-      else losses++;
-    }
-
-    if (!played) {
-      return res.status(404).json({
-        error: "No hay resultados válidos disponibles"
-      });
+      if (scored > conceded) {
+        wins++;
+      } else if (scored === conceded) {
+        draws++;
+      } else {
+        losses++;
+      }
     }
 
     return res.status(200).json({
-      teamId,
-      played,
-      wins,
-      draws,
-      losses,
-      goalsFor,
-      goalsAgainst,
-      attack: Number((goalsFor / played).toFixed(2)),
-      defence: Number((goalsAgainst / played).toFixed(2)),
-      source: "API-Football",
-      note: "Estadísticas de los últimos partidos finalizados disponibles."
+      teamId: teamId,
+      played: played,
+      wins: wins,
+      draws: draws,
+      losses: losses,
+      goalsFor: goalsFor,
+      goalsAgainst: goalsAgainst,
+      attack: played ? Number((goalsFor / played).toFixed(2)) : 0,
+      defence: played ? Number((goalsAgainst / played).toFixed(2)) : 0,
+      source: "API-Football"
     });
 
   } catch (error) {
