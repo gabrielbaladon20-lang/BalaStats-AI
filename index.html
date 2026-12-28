@@ -347,33 +347,71 @@ try {
   console.warn("Cuotas no disponibles:", error.message);
 }
 
- const markets = [
+ const normalizeName = value =>
+  String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const homeName = normalizeName(
+  document.getElementById("team").selectedOptions[0].text
+);
+
+const awayName = normalizeName(
+  document.getElementById("opponent").selectedOptions[0].text
+);
+
+const findQuote = (marketTest, selectionTest) =>
+  automaticOdds.find(q =>
+    marketTest.test(q.market || "") &&
+    selectionTest(q)
+  );
+
+const markets = [
   {
     name: "Victoria local",
     key: "homeWin",
-    find: q => /full time result|match winner|1x2/i.test(q.market) && /home|1/i.test(q.side + " " + q.label)
+    quote: findQuote(/Full Time Result/i, q =>
+      normalizeName(q.label).includes(homeName) ||
+      homeName.includes(normalizeName(q.label))
+    )
   },
   {
     name: "Empate",
     key: "draw",
-    find: q => /full time result|match winner|1x2/i.test(q.market) && /draw|tie|x/i.test(q.side + " " + q.label)
+    quote: findQuote(/Full Time Result/i, q =>
+      normalizeName(q.label) === "draw"
+    )
   },
   {
     name: "Victoria visitante",
     key: "awayWin",
-    find: q => /full time result|match winner|1x2/i.test(q.market) && /away|2/i.test(q.side + " " + q.label)
+    quote: findQuote(/Full Time Result/i, q =>
+      normalizeName(q.label).includes(awayName) ||
+      awayName.includes(normalizeName(q.label))
+    )
   },
   {
     name: "Más de 2,5 goles",
     key: "over25",
-    find: q => /goal line|over.?under|total goals/i.test(q.market) && /over/i.test(q.side + " " + q.label) && String(q.line).includes("2.5")
+    quote: findQuote(/Goals Over\/Under/i, q =>
+      /over/i.test(q.label || q.side || "") &&
+      String(q.line).includes("2.5")
+    )
   },
   {
     name: "Ambos marcan",
     key: "bothTeamsScore",
-    find: q => /both teams to score|btts/i.test(q.market) && /yes/i.test(q.side + " " + q.label)
+    quote: findQuote(/Both Teams To Score/i, q =>
+      /yes/i.test(q.label || q.side || "")
+    )
   }
 ];
+
+markets.forEach(market => {
+  market.odds = market.quote ? Number(market.quote.odds) : null;
+});
 
 markets.forEach(market => {
   const quote = automaticOdds.find(market.find);
