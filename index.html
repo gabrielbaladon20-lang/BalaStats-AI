@@ -347,13 +347,38 @@ try {
   console.warn("Cuotas no disponibles:", error.message);
 }
 
-const markets = [
-  { name: "Victoria local", key: "homeWin", market: "Match Winner", side: "Home" },
-  { name: "Empate", key: "draw", market: "Match Winner", side: "Draw" },
-  { name: "Victoria visitante", key: "awayWin", market: "Match Winner", side: "Away" },
-  { name: "Más de 2,5 goles", key: "over25", market: "Over/Under", side: "Over", line: "2.5" },
-  { name: "Ambos marcan", key: "bothTeamsScore", market: "Both Teams To Score", side: "Yes" }
+ const markets = [
+  {
+    name: "Victoria local",
+    key: "homeWin",
+    find: q => /full time result|match winner|1x2/i.test(q.market) && /home|1/i.test(q.side + " " + q.label)
+  },
+  {
+    name: "Empate",
+    key: "draw",
+    find: q => /full time result|match winner|1x2/i.test(q.market) && /draw|tie|x/i.test(q.side + " " + q.label)
+  },
+  {
+    name: "Victoria visitante",
+    key: "awayWin",
+    find: q => /full time result|match winner|1x2/i.test(q.market) && /away|2/i.test(q.side + " " + q.label)
+  },
+  {
+    name: "Más de 2,5 goles",
+    key: "over25",
+    find: q => /goal line|over.?under|total goals/i.test(q.market) && /over/i.test(q.side + " " + q.label) && String(q.line).includes("2.5")
+  },
+  {
+    name: "Ambos marcan",
+    key: "bothTeamsScore",
+    find: q => /both teams to score|btts/i.test(q.market) && /yes/i.test(q.side + " " + q.label)
+  }
 ];
+
+markets.forEach(market => {
+  const quote = automaticOdds.find(market.find);
+  market.odds = quote ? Number(quote.odds) : null;
+});
 
 markets.forEach(market => {
   const quote = automaticOdds.find(q =>
